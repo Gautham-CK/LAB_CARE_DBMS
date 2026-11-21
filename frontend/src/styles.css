@@ -272,3 +272,28 @@ code { font-size: .92em; color: #204e8a; background: #edf4ff; padding: 2px 6px; 
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .auth-footer span:last-child { display: none; }
 }
+
+/* Clean sidebar layout */
+.sidebar {
+  padding-bottom: 20px;
+}
+
+.sidebar-bottom,
+.help-card,
+.profile-row {
+  display: none !important;
+}
+
+/* Remove unnecessary workspace dropdown */
+.workspace-switcher > .muted-icon {
+  display: none !important;
+}
+
+/* Adjust navigation spacing */
+.workspace-switcher {
+  margin-bottom: 20px;
+}
+
+.nav-group {
+  margin-bottom: 22px;
+}

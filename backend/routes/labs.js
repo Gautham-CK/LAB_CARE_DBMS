@@ -1,3 +1,4 @@
+
 const { makeCrudRouter } = require('../utils/crud');
 
 module.exports = makeCrudRouter({

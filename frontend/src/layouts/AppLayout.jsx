@@ -1,15 +1,19 @@
 
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+
+import {
   BarChart3,
   Building2,
   CalendarDays,
-  ChevronDown,
-  ClipboardList,
   Layers3,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquareText,
   Microscope,
@@ -19,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import Brand from '../components/Brand.jsx';
+import { supabase } from '../services/supabase.js';
 
 const navigation = [
   { label: 'Overview', path: '/', icon: LayoutDashboard, end: true },
@@ -72,7 +77,33 @@ function NavigationGroup({ label, items, onNavigate }) {
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error('Logout failed:', error.message);
+        alert('Unable to logout. Please try again.');
+        setLoggingOut(false);
+        return;
+      }
+
+      navigate('/login', { replace: true });
+    } catch (error) {
+      console.error('Logout error:', error);
+      alert('Unable to logout. Please try again.');
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -101,15 +132,13 @@ export default function AppLayout() {
 
         <div className="workspace-switcher">
           <div className="workspace-icon">
-            <Activity size={18} />
+            <Microscope size={18} />
           </div>
 
           <div>
             <strong>Research campus</strong>
             <small>Operations workspace</small>
           </div>
-
-          <ChevronDown size={15} className="muted-icon" />
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -128,31 +157,6 @@ export default function AppLayout() {
 
         </nav>
 
-        <div className="sidebar-bottom">
-
-          <div className="help-card">
-            <span className="help-icon">
-              <ClipboardList size={17} />
-            </span>
-
-            <div>
-              <strong>Backend setup</strong>
-              <small>Connect your API to enable data.</small>
-            </div>
-          </div>
-
-          <div className="profile-row">
-            <div className="avatar">LC</div>
-
-            <div className="profile-copy">
-              <strong>LabCare user</strong>
-              <small>Workspace</small>
-            </div>
-
-            <ChevronDown size={15} className="muted-icon" />
-          </div>
-
-        </div>
       </aside>
 
       <main className="main-panel">
@@ -175,11 +179,22 @@ export default function AppLayout() {
           </div>
 
           <div className="topbar-right">
+
             <span className="topbar-date">
               Laboratory management
             </span>
 
-            <div className="topbar-avatar">LC</div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title="Logout"
+              aria-label="Logout"
+              className="icon-button"
+            >
+              <LogOut size={19} />
+            </button>
+
           </div>
 
         </header>
