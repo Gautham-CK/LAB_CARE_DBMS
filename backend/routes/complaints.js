@@ -5,125 +5,174 @@ const { sendError } = require('../utils/crud');
 
 const router = express.Router();
 
-// GET /api/complaints - Get all complaints
+// GET /api/complaints
+// Get all complaints
 router.get('/', async (req, res) => {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('complaint')
       .select('*')
       .order('complaint_date', { ascending: false });
 
+    // Optional filters
+    if (req.query.status) {
+      query = query.eq('status', req.query.status);
+    }
+
+    if (req.query.priority) {
+      query = query.eq('priority', req.query.priority);
+    }
+
+    if (req.query.equipment_id) {
+      query = query.eq('equipment_id', req.query.equipment_id);
+    }
+
+    if (req.query.tech_id) {
+      query = query.eq('tech_id', req.query.tech_id);
+    }
+
+    const { data, error } = await query;
+
     if (error) return sendError(res, error);
 
-    res.json({ count: data.length, data });
+    return res.json({
+      count: data.length,
+      data
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error('Get complaints error:', err);
+    return res.status(500).json({ error: err.message });
   }
 });
 
-// GET /api/complaints/pending - Get all pending complaints
+
+// GET /api/complaints/pending
+// Get pending complaints directly from complaint table
 router.get('/pending', async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('v_pending_complaints')
-      .select('*')
-      .order('complaint_date');
-
-    if (error) return sendError(res, error);
-
-    res.json({ count: data.length, data });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/complaints/:id - Get one complaint
-router.get('/:id', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('complaint')
       .select('*')
-      .eq('complaint_id', req.params.id)
+      .eq('status', 'Pending')
+      .order('complaint_date', { ascending: true });
+
+    if (error) return sendError(res, error);
+
+    return res.json({
+      count: data.length,
+      data
+    });
+  } catch (err) {
+    console.error('Get pending complaints error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+
+// GET /api/complaints/:equipmentId/:complaintId
+// Get one complaint using composite primary key
+router.get('/:equipmentId/:complaintId', async (req, res) => {
+  try {
+    const { equipmentId, complaintId } = req.params;
+
+    const { data, error } = await supabase
+      .from('complaint')
+      .select('*')
+      .eq('equipment_id', equipmentId)
+      .eq('complaint_id', complaintId)
       .maybeSingle();
 
     if (error) return sendError(res, error);
 
     if (!data) {
       return res.status(404).json({
-        error: 'Complaint not found',
+        error: 'Complaint not found'
       });
     }
 
-    res.json({ data });
+    return res.json({ data });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error('Get complaint error:', err);
+    return res.status(500).json({ error: err.message });
   }
 });
 
-// POST /api/complaints - Add a complaint
+
+// POST /api/complaints
+// Submit a new complaint
 router.post('/', async (req, res) => {
   try {
     const {
       equipment_id,
+      complaint_id,
       issue_type,
       description,
       priority,
+      complaint_date
     } = req.body;
 
-    if (!equipment_id || !issue_type || !description) {
+    if (
+      equipment_id === undefined ||
+      complaint_id === undefined ||
+      !description
+    ) {
       return res.status(400).json({
-        error: 'equipment_id, issue_type and description are required.',
+        error: 'equipment_id, complaint_id and description are required.'
       });
     }
 
     const body = {
       equipment_id,
-      user_id: req.user.user_id,
-      issue_type,
-      description,
+      complaint_id,
+      description
     };
 
-    if (priority !== undefined) {
-      body.priority = priority;
-    }
+    if (issue_type !== undefined) body.issue_type = issue_type;
+    if (priority !== undefined) body.priority = priority;
+    if (complaint_date !== undefined) body.complaint_date = complaint_date;
 
     const { data, error } = await supabase
       .from('complaint')
-      .insert([body])
+      .insert(body)
       .select()
       .single();
 
     if (error) return sendError(res, error);
 
-    res.status(201).json({
+    return res.status(201).json({
       message: 'Complaint submitted successfully!',
-      data,
+      data
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error('Create complaint error:', err);
+    return res.status(500).json({ error: err.message });
   }
 });
 
-// PUT/PATCH /api/complaints/:id - Update any complaint
+
+// PUT/PATCH /api/complaints/:equipmentId/:complaintId
+// Update a complaint
 const updateComplaint = async (req, res) => {
   try {
+    const { equipmentId, complaintId } = req.params;
+
     const body = { ...req.body };
+
+    // Do not allow changing primary-key columns here.
+    delete body.equipment_id;
     delete body.complaint_id;
 
     if (Object.keys(body).length === 0) {
       return res.status(400).json({
-        error: 'Send at least one field to update.',
+        error: 'Send at least one non-primary-key field to update.'
       });
     }
 
     const { data, error } = await supabase
       .from('complaint')
       .update(body)
-      .eq('complaint_id', req.params.id)
+      .eq('equipment_id', equipmentId)
+      .eq('complaint_id', complaintId)
       .select()
       .maybeSingle();
 
@@ -131,47 +180,52 @@ const updateComplaint = async (req, res) => {
 
     if (!data) {
       return res.status(404).json({
-        error: 'Complaint not found',
+        error: 'Complaint not found'
       });
     }
 
-    res.json({
+    return res.json({
       message: 'Complaint updated successfully!',
-      data,
+      data
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error('Update complaint error:', err);
+    return res.status(500).json({ error: err.message });
   }
 };
 
-router.put('/:id', updateComplaint);
-router.patch('/:id', updateComplaint);
+router.put('/:equipmentId/:complaintId', updateComplaint);
+router.patch('/:equipmentId/:complaintId', updateComplaint);
 
-// DELETE /api/complaints/:id - Delete any complaint
-router.delete('/:id', async (req, res) => {
+
+// DELETE /api/complaints/:equipmentId/:complaintId
+// Delete a complaint
+router.delete('/:equipmentId/:complaintId', async (req, res) => {
   try {
+    const { equipmentId, complaintId } = req.params;
+
     const { data, error } = await supabase
       .from('complaint')
       .delete()
-      .eq('complaint_id', req.params.id)
+      .eq('equipment_id', equipmentId)
+      .eq('complaint_id', complaintId)
       .select();
 
     if (error) return sendError(res, error);
 
     if (!data || data.length === 0) {
       return res.status(404).json({
-        error: 'Complaint not found',
+        error: 'Complaint not found'
       });
     }
 
-    res.json({
+    return res.json({
       message: 'Complaint deleted successfully!',
-      data: data[0],
+      data: data[0]
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error('Delete complaint error:', err);
+    return res.status(500).json({ error: err.message });
   }
 });
 
