@@ -1,217 +1,170 @@
-# LabCare DBMS
+# LabCare – Laboratory Equipment Management System
 
-LabCare is a full-stack laboratory equipment management system. It provides a React dashboard for tracking laboratories, equipment, complaints, repairs, maintenance, users, and reports. The Express API stores and retrieves data through Supabase/PostgreSQL.
+LabCare is a database-driven laboratory equipment management system designed to manage laboratory resources, equipment details, complaints, technician assignments, and maintenance records.
 
 ## Features
 
-- Laboratory and category management
-- Equipment inventory and status tracking
-- Complaint reporting and technician assignment
-- Repair lifecycle and maintenance history
-- Dashboard summaries and operational reports
-- Database views, functions, triggers, constraints, and ACID demonstrations
-- Standard CRUD APIs plus workflow and reporting endpoints
+- Manage laboratory information.
+- Manage equipment and equipment categories.
+- Maintain student and administrator user records.
+- Register and track equipment complaints.
+- Manage technicians and technician assignments.
+- Maintain equipment maintenance history.
+- Authenticate API requests using Supabase Authentication.
+- Store application data in Supabase PostgreSQL.
 
 ## Technology Stack
 
-| Layer | Technology |
+| Technology | Purpose |
 |---|---|
-| Frontend | React 18, Vite, React Router, Tailwind CSS, Axios |
-| Backend | Node.js, Express 5 |
-| Database | Supabase, PostgreSQL |
-| Database scripts | PostgreSQL SQL |
+| Node.js | Backend runtime |
+| Express.js | REST API |
+| Supabase | Database and authentication |
+| PostgreSQL | Relational database |
+| JavaScript | Backend development |
+| Git and GitHub | Version control |
 
 ## Project Structure
 
 ```text
 LAB_CARE_DBMS/
-|-- backend/
-|   |-- routes/          Express route handlers
-|   |-- utils/           Reusable CRUD implementation
-|   |-- server.js        API entry point
-|   `-- supabaseClient.js
-|-- frontend/
-|   |-- src/pages/       Application pages
-|   |-- src/components/  Reusable UI components
-|   |-- src/services/    Axios API configuration
-|   `-- src/App.jsx      Frontend routes
-|-- sql/
-|   |-- 00_inspect.sql
-|   |-- 01_views.sql
-|   |-- 02_functions.sql
-|   |-- 03_triggers.sql
-|   |-- 04_acid_demo.sql
-|   `-- 05_repair_maintenance.sql
-|-- tests/
-|   `-- test_api.ps1
-`-- docs/
-    |-- API.md
-    `-- NORMALIZATION.md
+│
+├── backend/
+│   ├── middleware/
+│   │   └── auth.js
+│   ├── routes/
+│   │   ├── assignments.js
+│   │   ├── complaints.js
+│   │   ├── equipment.js
+│   │   ├── labs.js
+│   │   ├── maintenance.js
+│   │   └── users.js
+│   ├── utils/
+│   │   └── crud.js
+│   ├── .env
+│   ├── package.json
+│   ├── server.js
+│   └── supabaseClient.js
+│
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
 ```
 
-## Prerequisites
+## Database Entities
 
-- Node.js 20 or newer
-- npm
-- A Supabase project
-- PostgreSQL access through the Supabase SQL Editor
+The project uses the following main tables:
 
-## Database Setup
+- **Lab:** Stores laboratory details.
+- **Category:** Stores equipment categories.
+- **Equipment:** Stores laboratory equipment information.
+- **LabCare_User:** Stores student and administrator details.
+- **Technician:** Stores technician information.
+- **Complaint:** Stores equipment complaints and their status.
+- **Maintenance_Log:** Maintains equipment maintenance history.
+- **Uses:** Represents the relationship between users and equipment.
 
-1. Create a Supabase project.
-2. Open the Supabase SQL Editor.
-3. Inspect the existing database schema with `sql/00_inspect.sql`.
-4. Apply the SQL scripts in numerical order as needed:
+## Installation and Setup
 
-   ```text
-   sql/01_views.sql
-   sql/02_functions.sql
-   sql/03_triggers.sql
-   sql/04_acid_demo.sql
-   sql/05_repair_maintenance.sql
-   ```
+### 1. Clone the repository
 
-Make sure the database contains the required tables and matching column names before starting the API.
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd LAB_CARE_DBMS
+```
 
-The database model includes:
+### 2. Install dependencies
 
-- `labcare_user`
-- `lab`
-- `category`
-- `equipment`
-- `complaint`
-- `assignment`
-- `repair`
-- `maintenance_log`
+```bash
+npm install
+```
 
-For schema normalization details, see [docs/NORMALIZATION.md](docs/NORMALIZATION.md).
+### 3. Configure environment variables
 
-## Backend Setup
-
-Create `backend/.env`:
+Create a `.env` file inside the `backend` directory.
 
 ```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_ANON_KEY=your_supabase_publishable_or_anon_key
 PORT=5000
 ```
 
-Install and start the API:
+Use your actual Supabase project URL and publishable/anon key. Never commit your `.env` file or secret keys to GitHub.
 
-```powershell
+### 4. Start the backend
+
+```bash
 cd backend
-npm install
-npm run dev
+node server.js
 ```
 
-For a non-watch process:
-
-```powershell
-npm start
-```
-
-The backend health endpoint is available at `http://localhost:5000/`.
-
-## Frontend Setup
-
-Create `frontend/.env` from the example:
-
-```powershell
-cd frontend
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-The example frontend environment is:
-
-```env
-VITE_API_URL=http://localhost:5000
-```
-
-Vite prints the local frontend URL in the terminal, normally `http://localhost:5173`.
-
-To verify a production build:
-
-```powershell
-cd frontend
-npm run build
-npm run preview
-```
-
-## API
-
-The API is served on `http://localhost:5000`.
-
-| Resource | Base path | Primary key |
-|---|---|---|
-| Users | `/api/users` | `user_id` |
-| Labs | `/api/labs` or `/api/laboratories` | `lab_id` |
-| Categories | `/api/categories` | `category_id` |
-| Equipment | `/api/equipment` | `equipment_id` |
-| Complaints | `/api/complaints` | `complaint_id` |
-| Assignments | `/api/assignments` | `assignment_id` |
-| Repairs | `/api/repairs` | `repair_id` |
-| Maintenance | `/api/maintenance` or `/api/maintenance-logs` | `log_id` |
-| Reports | `/api/reports` | N/A |
-
-Each resource supports the standard:
-
-- `GET /resource`
-- `GET /resource/:id`
-- `POST /resource`
-- `PUT /resource/:id`
-- `PATCH /resource/:id`
-- `DELETE /resource/:id`
-
-List endpoints support database filters, ordering, and limits, for example:
+The backend runs at:
 
 ```text
-GET /api/equipment?status=WORKING&lab_id=1
-GET /api/users?role=TECHNICIAN&order=name&asc=false
-GET /api/complaints?limit=10
+http://localhost:5000
 ```
 
-Create endpoints require the fields defined by the database route. For example:
+## API Authentication
 
-```json
-// POST /api/categories
-{
-  "category_name": "Computer Equipment",
-  "description": "Computers, laptops, and peripherals"
-}
+Protected API routes require a valid Supabase access token.
 
-// POST /api/labs
-{
-  "lab_name": "Computer Lab 1",
-  "building": "Block A",
-  "floor": 1,
-  "capacity": 30
-}
+Include the following header in authenticated requests:
+
+```text
+Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-Category creation requires `category_name`. Lab creation requires `lab_name` and `capacity`. IDs such as `category_id` and `lab_id` are generated by the database and should not be included in create requests.
+The authentication middleware validates the token using Supabase Auth and checks the corresponding user profile in the `labcare_user` table.
 
-Workflow endpoints include equipment status updates, complaint assignment/completion, repair completion, maintenance views, and dashboard reports. See [docs/API.md](docs/API.md) for the complete endpoint list and payloads.
+## API Routes
 
-## Testing the API
+| Module | Endpoint |
+|---|---|
+| Users | `/api/users` |
+| Labs | `/api/labs` |
+| Equipment | `/api/equipment` |
+| Complaints | `/api/complaints` |
+| Assignments | `/api/assignments` |
+| Maintenance | `/api/maintenance` |
 
-With both the backend and database configured, start the backend and run:
+All `/api` routes require authentication.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tests\test_api.ps1
+## Health Check
+
+Open the following URL to check whether the backend is running:
+
+```text
+http://localhost:5000/
 ```
 
-Before running the test script, review `sql/00_inspect.sql` and update its role and priority values if they differ from the values in `tests/test_api.ps1`. The script exercises CRUD operations and the complaint-to-repair workflow, including database triggers and functions.
+Expected response:
 
-## Database Conventions
+```text
+LabCare Backend is Running!
+```
 
-- Surrogate primary keys use `BIGINT`.
-- Relationships are implemented with foreign keys.
-- Equipment, complaint, and maintenance state is driven by PostgreSQL triggers/functions where documented.
-- Denormalized names are exposed through SQL views instead of being stored repeatedly.
-- PostgreSQL constraints and error codes are translated into clear API HTTP responses.
+## Development and Testing
+
+You can test the API endpoints using Postman or another API testing tool.
+
+1. Start the backend server.
+2. Obtain a valid Supabase access token.
+3. Add the Bearer token to the request headers.
+4. Send requests to the required API endpoint.
+5. Verify the response and database records in Supabase.
 
 ## Security
 
-Do not commit `.env` files or database credentials. Supabase keys and service configuration should remain in local environment variables or a managed secret store. Keep Row Level Security policies and backend access policies aligned with your deployment environment.
+- Authentication is handled using Supabase Auth.
+- Protected API endpoints validate access tokens.
+- Environment variables are used for project configuration.
+- `.env` files and dependency folders are excluded from version control.
+
+## Project Goal
+
+The goal of LabCare is to simplify laboratory equipment management, improve complaint tracking, organize technician assignments, and maintain reliable maintenance records.
+
+---
+
+**LabCare – Laboratory Equipment Management System**
